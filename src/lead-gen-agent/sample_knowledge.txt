@@ -1,0 +1,19 @@
+Dynamic Ad Stack Overview
+
+A dynamic ad stack uses machine learning to optimize bidder configuration, floor prices, timeouts, and demand partner selection in near real time. Instead of relying on static settings, the system adapts to traffic patterns, device type, geography, and page context.
+
+Header Bidding and Prebid.js
+
+Header bidding lets multiple demand sources compete before an ad server call. Prebid.js is a common open-source foundation for client-side header bidding. Production wrappers typically add modular loading, performance tuning, and operational controls on top of Prebid.
+
+Publisher Monetization Best Practices
+
+Strong monetization programs usually combine diversified demand, transparent reporting, thoughtful ad layout, and ongoing technical maintenance. Common optimization areas include price granularity, refresh strategy, ad density, and direct deal curation.
+
+Compliance and Quality
+
+Publishers should monitor traffic quality, content restrictions, and SSP eligibility requirements. Risk signals such as MFA patterns, piracy indicators, and low-quality templated content can affect monetization partnerships.
+
+Sales Outreach Notes
+
+Effective outreach emails are concise, data-driven, and focused on a specific opportunity such as outdated Prebid versions, limited demand diversity, or compliance gaps. Replace company-specific metrics and case studies with your own verified results before sending outreach.

@@ -1,0 +1,72 @@
+on:
+  push:
+    branches:
+      - 'develop'
+      - 'main'
+
+env:
+  PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+  SERVICE_NAME: leads-agent
+  GCR_HOST: ${{ secrets.GCR_HOST }}
+  GCR_PROJECT: ${{ secrets.GCR_PROJECT }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the Ref
+        id: get-ref
+        uses: ankitvgupta/ref-to-tag-action@master
+        with:
+          ref: ${{ github.ref }}
+          head_ref: ${{ github.head_ref }}
+
+      - name: Set up version variable
+        run: |
+          BRANCH=${{ github.head_ref || github.ref_name }}
+          HASH=${GITHUB_SHA::7}
+          TAG="${BRANCH}-${HASH}"
+          echo "TAG=$TAG" >> $GITHUB_ENV
+          if [ "$GITHUB_REF" == "refs/heads/main" ]; then
+            echo "ENV=prod" >> $GITHUB_ENV
+            echo "PROJECT_ID=${{ secrets.GCP_PROJECT_ID_PROD }}" >> $GITHUB_ENV
+            echo "REGION=${{ secrets.GCP_REGION_PROD }}" >> $GITHUB_ENV
+          else
+            echo "ENV=dev" >> $GITHUB_ENV
+            echo "PROJECT_ID=${{ secrets.GCP_PROJECT_ID_DEV }}" >> $GITHUB_ENV
+            echo "REGION=${{ secrets.GCP_REGION_DEV }}" >> $GITHUB_ENV
+          fi
+
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Login to GCR
+        uses: docker/login-action@v1
+        with:
+          registry: ${{ secrets.GCR_HOST }}
+          username: _json_key
+          password: ${{ secrets.GCR_JSON_KEY }}
+
+      - name: 'Authenticate to Google Cloud'
+        uses: 'google-github-actions/auth@v2'
+        with:
+          credentials_json: '${{ secrets.GCR_JSON_KEY }}'
+
+      - name: Build Docker image
+        working-directory: src
+        run: docker build --build-arg image_version=$SERVICE_NAME:${{ env.TAG }} -t ${{ secrets.GCR_HOST }}/${{ secrets.GCR_PROJECT }}/$SERVICE_NAME:${{ env.TAG }} .
+
+      - name: Push to GCR
+        working-directory: src
+        run: |-
+          docker push "${{ secrets.GCR_HOST }}/${{ secrets.GCR_PROJECT }}/$SERVICE_NAME:${{ env.TAG }}"
+
+      - name: Update Cloud Run Service
+        run: |
+          gcloud run deploy $SERVICE_NAME-${{ env.ENV }} \
+            --image=${{ secrets.GCR_HOST }}/${{ secrets.GCR_PROJECT }}/$SERVICE_NAME:${{ env.TAG }} \
+            --project=${{ env.PROJECT_ID }} \
+            --region=${{ env.REGION }} \
+            --platform=managed \
+            --quiet \
+            --set-env-vars="SELENIUM_SHM_SIZE=2g,GOOGLE_GENAI_USE_VERTEXAI=1,GOOGLE_CLOUD_PROJECT=${{ env.PROJECT_ID }},GOOGLE_CLOUD_LOCATION=${{ env.REGION }}"
